@@ -8,6 +8,10 @@ on:
     branches:
       - main
       - feature/improvements-07-2026
+  schedule:
+    # Monthly, on 1st day at midnight
+    - cron: '0 0 1 * *'
+      timezone: 'Europe/Bratislava'
   workflow_dispatch:
 
 jobs:

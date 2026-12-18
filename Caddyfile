@@ -55,4 +55,5 @@
 # Leave this section
 http://localhost:2019 {
   metrics /metrics
+  respond /healthz 200
 }

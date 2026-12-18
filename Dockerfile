@@ -1,44 +1,19 @@
 FROM php:8.4-fpm
 
-# Update the system
-RUN apt update -y && apt upgrade -y
-# Install necessary packages
-RUN apt install -y \
-    build-essential \
-    libonig-dev \
-    zlib1g-dev \
-    libpng-dev \
-    libicu-dev \
-    libzip-dev \
-    libjpeg-dev \
-    libfreetype6-dev \
-    libwebp-dev \
-    libavif-dev \
-    libxpm-dev \
-    nano \
-    procps \
-    git \
-    wget
+# Update the system and install packages
+RUN apt-get update && apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends \
+        zlib1g-dev libpng-dev libicu-dev libzip-dev libjpeg-dev \
+        libfreetype6-dev libwebp-dev libavif-dev libxpm-dev \
+        nano procps git wget && \
+    rm -rf /var/lib/apt/lists/*
 
-# Install extensions
-RUN docker-php-ext-install -j$(nproc) mbstring && \
-    docker-php-ext-install -j$(nproc) intl && \
-    docker-php-ext-install -j$(nproc) pdo_mysql && \
-    docker-php-ext-install -j$(nproc) zip && \
-    pecl install zstd && pecl install redis && \
-    docker-php-ext-enable zstd && docker-php-ext-enable redis
-
-# Install GD module
-RUN docker-php-ext-configure gd --enable-gd --with-freetype --with-jpeg=/usr/local/lib --with-webp --with-xpm --with-avif && \
-    docker-php-ext-install -j$(nproc) gd
-
-# Install EXIF module
-RUN docker-php-ext-configure exif --enable-exif && \
-    docker-php-ext-install -j$(nproc) exif
-
-# Install OPCache
-RUN docker-php-ext-configure opcache --enable-opcache && \
-    docker-php-ext-install -j$(nproc) opcache
+# Install and configure extensions
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp --with-xpm --with-avif && \
+    docker-php-ext-install -j$(nproc) intl pdo_mysql zip gd exif && \
+    pecl install zstd redis && \
+    docker-php-ext-enable zstd redis && \
+    pecl clear-cache && rm -rf /tmp/pear
 
 # Add extra configuration options
 RUN echo 'memory_limit = 1024M' >> /usr/local/etc/php/conf.d/zz-docker.ini && \

@@ -71,7 +71,7 @@ services:
   # Redis
   redis:
     container_name: redis
-    image: redis:8.10-alpine
+    image: redis:8.12.2-alpine
     restart: unless-stopped
     # `noeviction` makes Redis reject new writes if the memory is full
     command: redis-server --maxmemory-policy noeviction --maxmemory 200mb
@@ -95,7 +95,7 @@ services:
   # No ports are open, only Shopware itself has access
   database:
     container_name: mariadb
-    image: mariadb:11.8.9-noble
+    image: mariadb:11.8.10-noble
     restart: unless-stopped
     pids_limit: 1000
     mem_limit: 2g

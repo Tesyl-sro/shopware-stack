@@ -4,9 +4,9 @@
 
 The stack consists of:
  - PHP 8.4 (FPM) on Debian Bullseye
- - MariaDB 11.8.9 on Debian
+ - MariaDB 11.8.10 on Debian
  - Caddy 2.11.9
- - Redis 8.10
+ - Redis 8.12.2
 
 The [compose](./docker-compose.yml) stack will take care of building a customized PHP container image with the necessary extensions.
 

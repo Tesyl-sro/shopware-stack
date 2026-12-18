@@ -457,6 +457,36 @@ Perform the following steps to optimize Shopware for production use:
     ./bin/console messenger:setup-transports
     ```
 
+    Next, create the following config: `config/packages/shopware.yaml`:
+    ```yml
+    shopware:
+    redis:
+        connections:
+            persistent:
+                dsn: '%env(REDIS_URL)%/3?persistent=1'
+    cart:
+        storage:
+            type: 'redis'
+            config:
+                connection: 'persistent'
+    number_range:
+        increment_storage: 'redis'
+        config:
+            connection: 'persistent'
+    increment:
+        user_activity:
+            type: 'redis'
+            config:
+                connection: 'persistent'
+        message_queue:
+            type: 'redis'
+            config:
+                connection: 'persistent'
+    
+    framework:
+        lock: '%env(LOCK_DSN)%'
+    ```
+
     Finally, restart the stack.
 14. Optimize service limits to your hardware
 

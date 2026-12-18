@@ -40,7 +40,10 @@ COPY ./entrypoint-php.sh /entrypoint.sh
 # Make it executable
 RUN chmod +x /entrypoint.sh
 
-STOPSIGNAL SIGTERM
+# On stop, let in-flight requests finish for up to 5s
+RUN printf '[global]\nprocess_control_timeout = 5s\n' > /usr/local/etc/php-fpm.d/zz-graceful-stop.conf
+
+STOPSIGNAL SIGQUIT
 
 # Run php-fpm
 CMD ["/entrypoint.sh"]

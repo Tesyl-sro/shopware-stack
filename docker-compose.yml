@@ -6,7 +6,7 @@ services:
     restart: unless-stopped
     pids_limit: 16
     mem_limit: 64m
-    cpus: 0.1
+    cpus: 0.5
     ports:
       - 8888:80
     volumes:
@@ -75,9 +75,11 @@ services:
     command: >
       --innodb-buffer-pool-size=1G
       --innodb-log-file-size=512M
+      --innodb-flush-log-at-trx-commit=2
       --max-allowed-packet=64M
       --join-buffer-size=2M
       --group-concat-max-len=320000
+      --skip-name-resolve
     cap_add:
       # Allow memory binding
       - SYS_NICE

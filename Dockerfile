@@ -16,11 +16,12 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp --with-x
     pecl clear-cache && rm -rf /tmp/pear
 
 # Add extra configuration options
-RUN echo 'memory_limit = 1024M' >> /usr/local/etc/php/conf.d/zz-docker.ini && \
+RUN echo 'memory_limit = 512M' >> /usr/local/etc/php/conf.d/zz-docker.ini && \
     echo 'opcache.memory_consumption = 256' >> /usr/local/etc/php/conf.d/zz-docker.ini && \
     echo 'max_execution_time = 180' >> /usr/local/etc/php/conf.d/zz-docker.ini && \
+    echo 'php_value[memory_limit] = 512M' >> /usr/local/etc/php-fpm.d/zz-docker.conf && \
     echo 'pm = static' >> /usr/local/etc/php-fpm.d/zz-docker.conf && \
-    echo 'pm.max_children = 64' >> /usr/local/etc/php-fpm.d/zz-docker.conf && \
+    echo 'pm.max_children = 12' >> /usr/local/etc/php-fpm.d/zz-docker.conf && \
     echo 'pm.max_requests = 512' >> /usr/local/etc/php-fpm.d/zz-docker.conf && \
     echo 'listen.backlog = 256' >> /usr/local/etc/php-fpm.d/zz-docker.conf;
 

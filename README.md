@@ -3,20 +3,20 @@
 [![Build Docker image](https://github.com/Tesyl-sro/shopware-stack/actions/workflows/docker-build.yml/badge.svg?branch=main)](https://github.com/Tesyl-sro/shopware-stack/actions/workflows/docker-build.yml)
 
 The stack consists of:
- - PHP 8.4 (FPM) on Debian Bullseye
- - MariaDB 11.8.10 on Debian
+ - PHP 8.4 (FPM) on Debian 13 (Trixie)
+ - MariaDB 11.8.10 on Ubuntu 24.04
  - Caddy 2.11.9
  - Redis 8.12.2
 
 The [compose](./docker-compose.yml) stack will take care of building a customized PHP container image with the necessary extensions.
 
-- [x] Pre-configured Caddy server (except domain)
+- [x] Pre-configured Caddy server
   - [x] Dotfiles blocked (except `.well-known/`)
   - [x] HTTPS ready; easy to set up with a reverse proxy
-- [x] Pre-configured MariaDB 11.8.8
+- [x] Pre-configured MariaDB 11.8.10
   - [x] Secure access - inaccessible from outside, even the host itself
 - [x] Pre-configured PHP 8.4 for Shopware
-  - [x] Pre-installed modules: `mbstring`, `gd`, `intl`, `pdo_mysql`, `zip`, `exif`, `redis`
+  - [x] Pre-installed modules: `mbstring`, `gd`, `intl`, `pdo_mysql`, `zip`, `exif`, `redis`, `zstd`
   - [x] Pre-configured and enabled opcache
   - [x] GD compiled with WebP, JPEG, PNG, AVIF and XPM support
   - [x] Increased memory limit to 512M
@@ -29,7 +29,7 @@ The [compose](./docker-compose.yml) stack will take care of building a customize
     - Runs as a separate container
     - Memory limit: *512MB*
 
-All Docker images are version-locked to ensure maximum stability. Caddy and MariaDB are strictly locked and need to be manually updated in the Compose file. PHP is is only locked to version 8.3, so minor updates are available automatically when rebuilding the image.
+All Docker images are version-locked to ensure maximum stability. Caddy, MariaDB and Redis are strictly locked and need to be manually updated in the Compose file. PHP is only locked to version 8.4, so minor updates are available automatically when rebuilding the image.
 
 ## Supported Shopware versions
 | **Shopware version** |  **Supported**  |
@@ -87,40 +87,39 @@ Before you start, you may change the default database password in [the compose f
 3. Extract the archive.
 4. `cd` into the extracted folder.
     ```sh
-    cd shopdock2
+    cd shopware-stack-main
     ```
-5. Edit the `Caddyfile` according to your domain(s). Also make sure that the **root folder** is `/app/public`.
-6. Create a `site` directory:
+5. Create a `site` directory:
     ```sh
     mkdir site
     ```
-7. Change ownership of the `site` directory to the `www-data` user and group:
+6. Change ownership of the `site` directory to the `www-data` user and group:
     ```sh
     chown -hR www-data:www-data site
     ```
-8. Run the stack using Docker Compose, without `shopware_sched_task_runner` and `shopware_messenger_runner`.
+7. Run the stack using Docker Compose, without `shopware_sched_task_runner` and `shopware_messenger_runner`.
     ```sh
     docker compose up caddy php-fpm database
     ```
     
-    *You can add `-d` to run it in the background.*
+    *You can add `-d` to run it in the background. Redis is started automatically, because `php-fpm` depends on it.*
 
-    The latest Shopware installer will be automatically downloaded to `site/public/shopware-installer.phar.php` on the first run. If you want to use a specific version of Shopware, you can download the installer manually and place it in that location.
+    The latest Shopware installer will be automatically downloaded to `site/shopware-installer.phar.php` on the first run. If you want to use a specific version of Shopware, you can download the installer manually and place it in that location.
 8. Complete the initial Shopware setup at `http://[host]:8888/shopware-installer.phar.php`.
-9. Edit the `Caddyfile` so that the **root folder** is `/app/public/public`.
-10. Restart Caddy using `docker compose restart caddy`.
-11. Complete the Shopware database configuration at `http://[host]:8888/installer`. Wait until the page is no longer loading after clicking `Next` during the `Configuration` step.
-12. Open the admin panel by going to `/admin` (e.g. `http://[host]:8888/admin`).
-13. Complete the first-time setup.
-14. Shut down the server **according to step 11**.
-15. Restart the server as well as all services using `docker compose up`.
+9. Complete the Shopware database configuration at `http://[host]:8888/installer`. Wait until the page is no longer loading after clicking `Next` during the `Configuration` step.
+
+    *Caddy switches its root folder to `site/public` automatically once Shopware is installed, no restart or `Caddyfile` change is needed.*
+10. Open the admin panel by going to `/admin` (e.g. `http://[host]:8888/admin`).
+11. Complete the first-time setup.
+12. Shut down the stack using `docker compose down`.
+13. Restart the stack, including all services, using `docker compose up`.
 
 Note that during the installation, you should **not** start `shopware_sched_task_runner` and `shopware_messenger_runner`. These services should only ever be started after Shopware is **fully** installed, **including** the OOBE setup. Running these services with an incomplete installation of Shopware may brick your installation and you have to start over.
 
 ## Testing on localhost
 Use `http://localhost:8888` to access the Shopware store and `http://localhost:8888/admin` to access the admin panel.
 
-On some systems, the `www-data` user and group may not exist. In this case, use the UID `33` and GID `33` in the `chown` commands. Additionnaly, you may need to use `sudo`.
+On some systems, the `www-data` user and group may not exist. In this case, use the UID `33` and GID `33` in the `chown` commands. Additionally, you may need to use `sudo`.
 
 ## HTTPS Configuration
 > ⚠️ As of July 2026, we have removed automatic HTTPS configuration from this stack.
@@ -129,7 +128,7 @@ On some systems, the `www-data` user and group may not exist. In this case, use 
 
 > ⚠️ You will need to complete the installation of Shopware before setting up HTTPS!
 
-This stack only provides an HTTP server. For production use, you should set up a reverse proxy in front of this stack to provide HTTPS. The simplest setup is a separate `docker-compose.yml` wuth a Caddy container.
+This stack only provides an HTTP server. For production use, you should set up a reverse proxy in front of this stack to provide HTTPS. The simplest setup is a separate `docker-compose.yml` with a Caddy container.
 
 Firstly, make sure that your sales channel already has the HTTPS URL set in the Shopware admin panel. If you already started messing with HTTPS configuration, and you no longer have access to the admin panel, use the command `docker compose exec database mariadb -uroot -pshopware shopware   -e "SELECT url FROM sales_channel_domain;"` to check the current URLs.
 Additionally, you can look up commands to change the sales channel URL using the CLI.
@@ -141,7 +140,7 @@ In a separate directory, create a `docker-compose.yml` file with the following c
 ```yml
 services:
   caddy:
-    image: caddy:2.11.4-alpine
+    image: caddy:2.11.9-alpine
     restart: unless-stopped
     ports:
       - 80:80
@@ -409,7 +408,7 @@ Perform the following steps to optimize Shopware for production use:
     
     _This can noticably improve loading times, but it may cause stability issues for unknown reasons._
     
-    Add/Uncomment the following 2 lines in `Dockerfile-php`'s `OPCache tuning` section:
+    Add/Uncomment the following 2 lines in `Dockerfile`'s `OPCache tuning` section:
     
     ```dockerfile
     RUN echo 'opcache.preload = /app/public/var/cache/opcache-preload.php' >> /usr/local/etc/php/conf.d/docker-php-opcache.ini;
@@ -501,7 +500,7 @@ Perform the following steps to optimize Shopware for production use:
 ## Updating Shopware & the stack
 Updating Shopware should be done using the Shopware admin panel. Updating PHP can be done by cleaning up the old image and rebuilding it.
 
-## Cleanup and maintenance guideň
+## Cleanup and maintenance guide
 It's recommended to do some manual maintenance and cleanup at least once every 3 months.
 
 ### Cleaning logs
@@ -661,7 +660,7 @@ docker compose exec php-fpm /app/public/bin/console media:delete-unused --grace-
   > 
   > This will irrecoverably delete **ALL VOLUMES AND IMAGES**.
   > 
-  > This will **NOT** detele your database, shopware data, Caddy configuration from this stack.
+  > This will **NOT** delete your database, shopware data, Caddy configuration from this stack.
   > 
   > You can use this to clean up old image layers that are no longer used and free up disk space.
   
@@ -691,7 +690,7 @@ docker compose down
 tar cvzf ../my-shopware-backup.tar.gz .
 
 # Check the contents (remove the pipe to head to see all files)
-tar tvf my-shopware-backup.tar.gz | head
+tar tvf ../my-shopware-backup.tar.gz | head
 ```
 
 Alternatively, if you want to create the smallest possible archive, you can use LZMA2 with maximum compression using the following command. *Note that while LZMA2 decompression is fast, compression can be __very slow__ and may require a lot of RAM.*
@@ -708,9 +707,10 @@ You could also use `zip` or `7-Zip` to create a backup archive.
 
 To restore your Shopware stack from a backup, run the following steps:
 
-1. Extract the backup archive.
+1. Extract the backup archive into a new directory (the archive does not contain a top-level directory).
     ```sh
-    tar xvzf my-shopware-backup.tar.gz
+    mkdir my-shopware-backup
+    tar xvzf my-shopware-backup.tar.gz -C my-shopware-backup
     ```
 2. `cd` into the new directory.
     ```sh
@@ -721,7 +721,7 @@ To restore your Shopware stack from a backup, run the following steps:
     ls -lh site
     ```
 
-    If not, perform step 8 from the `Getting started` section.
+    If not, perform step 6 from the `Getting started` section.
 4. Start the stack.
     ```sh
     docker compose up -d

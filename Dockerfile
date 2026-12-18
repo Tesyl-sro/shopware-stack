@@ -41,12 +41,12 @@ RUN docker-php-ext-configure opcache --enable-opcache && \
     docker-php-ext-install -j$(nproc) opcache
 
 # Add extra configuration options
-RUN echo 'memory_limit = 1024M' >> /usr/local/etc/php/conf.d/docker-php-memlimit.ini && \
-    echo 'opcache.memory_consumption = 256' >> /usr/local/etc/php/conf.d/docker-php-opcache.ini && \
-    echo 'max_execution_time = 180' >> /usr/local/etc/php/conf.d/docker-php-exec-time.ini && \
+RUN echo 'memory_limit = 1024M' >> /usr/local/etc/php/conf.d/zz-docker.ini && \
+    echo 'opcache.memory_consumption = 256' >> /usr/local/etc/php/conf.d/zz-docker.ini && \
+    echo 'max_execution_time = 180' >> /usr/local/etc/php/conf.d/zz-docker.ini && \
     echo 'pm = static' >> /usr/local/etc/php-fpm.d/zz-docker.conf && \
     echo 'pm.max_children = 64' >> /usr/local/etc/php-fpm.d/zz-docker.conf && \
-    echo 'pm.max_requests = 500' >> /usr/local/etc/php-fpm.d/zz-docker.conf && \
+    echo 'pm.max_requests = 512' >> /usr/local/etc/php-fpm.d/zz-docker.conf && \
     echo 'listen.backlog = 256' >> /usr/local/etc/php-fpm.d/zz-docker.conf;
 
 # OPCache tuning

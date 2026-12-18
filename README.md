@@ -439,7 +439,9 @@ Perform the following steps to optimize Shopware for production use:
 
     At the end of the file, add the following:
     ```
-    MESSENGER_TRANSPORT_DSN=redis://redis:6379/messages?auto_setup=false
+    REDIS_URL=redis://redis:6379
+    MESSENGER_TRANSPORT_DSN=redis://redis:6379/messages?dbindex=1&auto_setup=false
+    LOCK_DSN=redis://redis:6379/2
     ```
 
     Next, inside the `php-fpm` container, install the `symfony/redis-messenger` package:
@@ -456,31 +458,31 @@ Perform the following steps to optimize Shopware for production use:
     ./bin/console messenger:setup-transports
     ```
 
-    Next, create the following config: `config/packages/shopware.yaml`:
+    Next, create the following config: `site/config/packages/shopware.yaml`:
     ```yml
     shopware:
-    redis:
-        connections:
-            persistent:
-                dsn: '%env(REDIS_URL)%/3?persistent=1'
-    cart:
-        storage:
-            type: 'redis'
-            config:
-                connection: 'persistent'
-    number_range:
-        increment_storage: 'redis'
-        config:
-            connection: 'persistent'
-    increment:
-        user_activity:
-            type: 'redis'
-            config:
-                connection: 'persistent'
-        message_queue:
-            type: 'redis'
-            config:
-                connection: 'persistent'
+      redis:
+          connections:
+              persistent:
+                  dsn: '%env(REDIS_URL)%/3?persistent=1'
+      cart:
+          storage:
+              type: 'redis'
+              config:
+                  connection: 'persistent'
+      number_range:
+          increment_storage: 'redis'
+          config:
+              connection: 'persistent'
+      increment:
+          user_activity:
+              type: 'redis'
+              config:
+                  connection: 'persistent'
+          message_queue:
+              type: 'redis'
+              config:
+                  connection: 'persistent'
     
     framework:
         lock: '%env(LOCK_DSN)%'

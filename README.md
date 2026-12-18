@@ -212,7 +212,7 @@ You need to make Shopware trust the reverse proxy. Do the following steps to con
 Next, edit the `site/.env` and `site/.env.local` files to set the `APP_URL` and `TRUSTED_PROXIES` variable to your domain, e.g.:
 ```env
 APP_URL=https://[domain]
-TRUSTED_PROXIES="REMOTE_ADDR"
+TRUSTED_PROXIES=127.0.0.1,172.16.0.0/12
 ```
 
 Lastly, create or edit the `site/config/packages/framework.yaml`:
@@ -452,6 +452,7 @@ Perform the following steps to optimize Shopware for production use:
     Next, still inside the `php-fpm` container, run the following command to clear caches and create the necessary Redis tables:
     ```sh
     ./bin/console cache:clear:all
+    ./bin/console dotenv:dump prod
     ./bin/console messenger:setup-transports
     ```
 
@@ -459,9 +460,34 @@ Perform the following steps to optimize Shopware for production use:
 14. Optimize service limits to your hardware
 
     Change `pids_limit`, `mem_limit` and `cpus` according to your preference and hardware configuration. The defaults are optimized for a 2 vCore + 4GB RAM server.
+15. Dump `.env` files for better performance.
+    Run the following command to generate `env.local.php`. **You must repeat this every time you change the `.env.local` file!**
+
+    ```sh
+    docker compose exec php-fpm /app/public/bin/console dotenv:dump prod
+    ```
 
 ## Updating Shopware & the stack
 Updating Shopware should be done using the Shopware admin panel. Updating PHP can be done by cleaning up the old image and rebuilding it.
+
+## Cleanup and maintenance guideň
+It's recommended to do some manual maintenance and cleanup at least once every 3 months.
+
+### Cleaning logs
+Delete old logs in `site/var/log`.
+
+### Delete unused media
+Delete unused product media files.
+
+First, do a dry run, so it only scans and displays what will be deleted, and nothing will be actually touched:
+```sh
+docker compose exec php-fpm /app/public/bin/console media:delete-unused --grace-period-days=0 -n --dry-run
+```
+
+If you want to proceed with the deletion, run the same command without `--dry-run`:
+```sh
+docker compose exec php-fpm /app/public/bin/console media:delete-unused --grace-period-days=0 -n
+```
 
 ## Useful commands
  

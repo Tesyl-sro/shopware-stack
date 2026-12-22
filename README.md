@@ -752,7 +752,7 @@ borg extract --progress /mnt/repo::backup-1
 ```
 
 > [!IMPORTANT]
-> You will need to _regenerate the caches_, _recompile the theme_ and _reinstall admin assets_ with the Shopware CLI after the restore operation.
+> You will need to _regenerate the caches_, _recompile the theme_, _reinstall admin assets_, _regenerate thumbnails_ and _regenerate the sitemap_ with the Shopware CLI after the restore operation.
 
 > [!IMPORTANT]
 > Occasionally you'll need to run `prune` and `compoact` to delete old archives and free up disk space.

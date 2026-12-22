@@ -752,7 +752,13 @@ borg extract --progress /mnt/repo::backup-1
 ```
 
 > [!IMPORTANT]
-> You will need to _regenerate the caches_, _recompile the theme_, _reinstall admin assets_, _regenerate thumbnails_ and _regenerate the sitemap_ with the Shopware CLI after the restore operation.
+> Because we excluded some temporary data from the backup, you'll need to regenerate everything using the Shopware CLI.
+>
+> - _Regenerate the caches_: `bin/console cache:clear`
+> - _Recompile the theme_: `bin/console theme:compile`
+> - _Regenerate the sitemap_: `bin/console sitemap:generate`
+> - _Regenerate the thumbnails_: `bin/console media:generate-thumbnails`
+> - _Reinstall admin assets_: `bin/console assets:install`
 
 > [!IMPORTANT]
 > Occasionally you'll need to run `prune` and `compoact` to delete old archives and free up disk space.

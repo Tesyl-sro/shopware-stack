@@ -679,55 +679,83 @@ docker compose exec php-fpm /app/public/bin/console media:delete-unused --grace-
   **You will need to re-pull and rebuild the images after this.**
 </details>
 
-## Backing up your stack
-To create a backup of your Shopware stack (inc. Shopware data, database and Caddy configuration), simply shut down the stack and archive the data directories mentioned in the [compose](./docker-compose.yml) file.
-
-The commands listed below assume that you are inside the root of this repository on your system:
+## Backups
+There are several ways to back up your store. Before running any backup software, **make sure that the stack is NOT running**! Performing any backup operation on a running stack will result in corruption. This section will discuss backup up your whole stack in one (inc. Shopware data, database, Caddy, Redis configuration.)
 
 ```sh
 # Shut down all containers
 docker compose down
-
-# Create a tar archive in the parent directory
-tar cvzf ../my-shopware-backup.tar.gz .
-
-# Check the contents (remove the pipe to head to see all files)
-tar tvf ../my-shopware-backup.tar.gz | head
 ```
 
-Alternatively, if you want to create the smallest possible archive, you can use LZMA2 with maximum compression using the following command. *Note that while LZMA2 decompression is fast, compression can be __very slow__ and may require a lot of RAM.*
+### TAR Archives
+The easiest method to backup your stack is to put it in a TAR archive. This method is recommended for long-term backups only, due to it's slowness. We recommend using XZ compression with absolute highest settings to get the smallest archive possible. Use the command below to create a backup archive. Note that due to the extreme compression settings, this may take up to 30 minutes and uses a lot of RAM.
+
 ```sh
-XZ_OPT="-9e -T0" tar cvJf ../my-shopware-backup.tar.xz .
+# Create a tar archive in the parent directory
+XZ_OPT="-9e -T0" tar cvJf ../my-backup.tar.xz .
+
+# Check the contents (this will only list the first ~10 files)
+tar tvf ../my-backup.tar.x | head
 ```
 
-You could also use `zip` or `7-Zip` to create a backup archive.
+> [!CAUTION]
+> Do **not** use tools such as `zip` or `7z` to back up your stack! Those tools don't keep track of permissions and file attributes.
 
-**It is recommended that you use `tar`, as it keeps track of permissions and ownerships.**
+To restore from a TAR archive, use the following commands to extract the contents to a new, empty directory, as to not overwrite any existing files.
+```sh
+# Create a new empty directory
+mkdir my-shopware-backup
 
-### Restoring from a backup
-> If you just want to import a database from a SQL dump file, check the `Useful commands` section above.
+# Extract the archive
+tar xvzf my-backup.tar.xz -C my-shopware-backup
 
-To restore your Shopware stack from a backup, run the following steps:
+# Check the extracted files
+ls -lh my-shopware-backup/site
 
-1. Extract the backup archive into a new directory (the archive does not contain a top-level directory).
-    ```sh
-    mkdir my-shopware-backup
-    tar xvzf my-shopware-backup.tar.gz -C my-shopware-backup
-    ```
-2. `cd` into the new directory.
-    ```sh
-    cd my-shopware-backup
-    ```
-3. Ensure that the `site` directory is owned by `www-data`:
-    ```sh
-    ls -lh site
-    ```
+# Optionally, start up the stack
+docker compose up -d
+```
 
-    If not, perform step 6 from the `Getting started` section.
-4. Start the stack.
-    ```sh
-    docker compose up -d
-    ```
+### BorgBackup
+This method uses the [BorgBackup](https://www.borgbackup.org/) utility, specifically version _1.4_. This method can be used for scheduled or quicker backups, on the same server. The main advantage is it's block-level compression, which only stores the difference between versions. Borg requires a "repo" (just a normal directory) which stores "archives."
+
+```sh
+# Create a repo and initialize it
+mkdir /mnt/repo
+borg init -e none --storage-quota 4G /mnt/repo
+
+# Check if the repo was initialized successfully
+borg info /mnt/repo
+```
+
+These commands will create an _unencrypted_ repo in `/mnt/repo`. You can put it wherever you want, this is just an example. Next, use the command below to create a backup that also excludes optional data that can be rebuilt after a restore. 
+
+```sh
+# Create a backup as an archive in the repo
+borg create --progress -e site/var/cache -e site/var/log -e site/public/theme -e site/public/bundles -e site/public/thumbnail -e site/public/sitemap /mnt/repo::backup-1 .
+
+# Check the list of archives
+borg list /mnt/repo
+```
+
+To restore from this backup, you'll need to copy the archive content into a new, empty directory, so you don't accidentally overwrite existing files. Make sure you are inside the target directory **before** extracting, because Borg extracts into the current working directory.
+
+```sh
+# Create a new empty directory
+mkdir myrestore
+
+# Go into the `myrestore` directory
+cd myrestore
+
+# Extract archive named `backup-1`
+borg extract --progress /mnt/repo::backup-1
+```
+
+> [!IMPORTANT]
+> You will need to _regenerate the caches_, _recompile the theme_ and _reinstall admin assets_ with the Shopware CLI after the restore operation.
+
+> [!IMPORTANT]
+> Occasionally you'll need to run `prune` and `compoact` to delete old archives and free up disk space.
 
 # Troubleshooting
 This section is dedicated to issues we encountered over time, with potential fixes.
